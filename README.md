@@ -22,7 +22,7 @@ Each map can have a `pins` list. Pin coordinates use percentages relative to the
 }
 ```
 
-The page fits each image to the screen while preserving its aspect ratio. Visitors can drag or swipe to pan, pinch with two fingers to zoom, scroll or tap the round buttons to zoom, and reset the view to fit the whole image. Until an image is added, the page shows the expected file path.
+Each map is displayed at its original aspect ratio on a transparent canvas three times the image's width and height, leaving room around the image to pan without enlarging or cropping it. Visitors can drag or swipe to pan, pinch with two fingers to zoom in or out, scroll or tap the round buttons to zoom, and reset the view to fit the image. A quick pan continues briefly with inertia after release. These behaviors apply to all three maps. Until an image is added, the page shows the expected file path.
 
 ## Preview locally
 
