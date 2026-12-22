@@ -73,77 +73,75 @@
     .empty-state strong { color: #f9fafb; font-size: 1.15rem; }
     .empty-state code { color: #f9fafb; }
 
-    .top-controls {
+    .maps-menu {
       position: fixed;
       z-index: 2;
-      top: max(16px, env(safe-area-inset-top));
-      left: max(16px, env(safe-area-inset-left));
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      max-width: calc(100vw - 32px);
-    }
-    .brand {
-      min-width: 0;
-      padding: 10px 14px;
-      border: 1px solid #ffffff24;
-      border-radius: 18px;
-      background: #111827e8;
-      box-shadow: 0 4px 20px #0004;
-      backdrop-filter: blur(12px);
-    }
-    .brand h1 { margin: 0; font-size: .95rem; }
-    .brand p { margin: 2px 0 0; color: var(--muted); font-size: .75rem; }
-    .maps-menu {
-      display: grid;
-      gap: 7px;
-      padding: 8px;
-      border: 1px solid #ffffff24;
-      border-radius: 20px;
-      background: #111827e8;
-      box-shadow: 0 4px 20px #0004;
-      backdrop-filter: blur(12px);
+      top: 0;
+      left: 0;
+      width: 60px;
+      height: 60px;
+      touch-action: none;
+      user-select: none;
     }
     .maps-toggle {
-      display: flex;
-      min-width: 110px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 9px 13px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: #4b5563;
+      display: grid;
+      width: 60px;
+      height: 60px;
+      place-items: center;
+      padding: 0;
+      border: 1px solid #ffffff55;
+      border-radius: 50%;
+      background: #6b7280ee;
+      box-shadow: 0 4px 16px #0006;
+      font-size: .78rem;
+      font-weight: 650;
       cursor: pointer;
+      touch-action: none;
+      backdrop-filter: blur(10px);
     }
-    .chevron { transition: transform .25s ease; }
-    .maps-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
-    .map-tabs-wrap { max-width: 0; max-height: 0; overflow: hidden; opacity: 0; visibility: hidden; transition: max-width .35s ease, max-height .35s ease, opacity .2s ease, visibility .35s; }
-    .map-tabs-wrap.is-open { max-width: 420px; max-height: 60px; opacity: 1; visibility: visible; }
+    .maps-toggle:hover { background: #808793; }
+    .map-tabs-wrap {
+      position: absolute;
+      top: 50%;
+      left: calc(100% + 8px);
+      width: 0;
+      height: 76px;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-50%);
+      transition: width .28s ease, opacity .18s ease, visibility .28s;
+    }
+    .map-tabs-wrap.is-open { width: 232px; opacity: 1; visibility: visible; }
     .map-tabs {
       display: grid;
-      width: min(390px, calc(100vw - 64px));
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 5px;
-      padding: 5px;
-      border: 1px solid var(--line);
+      width: 224px;
+      height: 76px;
+      grid-template-columns: repeat(3, 64px);
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid #ffffff35;
       border-radius: 999px;
-      background: #374151;
-      transform-origin: left center;
+      background: #6b7280ed;
+      box-shadow: 0 4px 16px #0006;
+      backdrop-filter: blur(10px);
     }
-    .map-tabs-wrap.is-open .map-tabs { animation: reveal-bar .35s ease-out both; }
+    .map-tabs-wrap.is-open .map-tabs { animation: reveal-bar .28s ease-out both; }
     .map-choice {
-      min-width: 0;
-      min-height: 42px;
-      padding: 7px 4px;
-      border: 1px solid transparent;
-      border-radius: 999px;
-      background: transparent;
-      font-size: .82rem;
+      display: grid;
+      width: 64px;
+      height: 64px;
+      place-items: center;
+      padding: 4px;
+      border: 1px solid #ffffff45;
+      border-radius: 50%;
+      background: #4b5563;
+      font-size: .68rem;
       cursor: pointer;
     }
-    .map-choice:hover { background: #4b5563; }
-    .map-choice[aria-pressed="true"] { border-color: #9ca3af; background: #6b7280; }
+    .map-choice:hover { background: #374151; }
+    .map-choice[aria-pressed="true"] { border-color: #fff; background: #374151; box-shadow: inset 0 0 0 2px #d1d5db; }
     @keyframes reveal-bar {
       from { clip-path: inset(0 100% 0 0 round 999px); transform: translateX(-10px); }
       to { clip-path: inset(0 0 0 0 round 999px); transform: translateX(0); }
@@ -235,13 +233,6 @@
     }
 
     @media (max-width: 680px) {
-      .top-controls { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); gap: 6px; max-width: calc(100vw - 20px); }
-      .brand { display: none; }
-      .maps-menu { gap: 6px; padding: 6px; }
-      .maps-toggle { min-width: 100px; padding: 8px 12px; }
-      .map-tabs-wrap.is-open { max-width: calc(100vw - 32px); }
-      .map-tabs { width: min(360px, calc(100vw - 44px)); }
-      .map-choice { min-height: 40px; font-size: .78rem; }
       .map-title { top: max(13px, env(safe-area-inset-top)); left: auto; right: max(10px, env(safe-area-inset-right)); max-width: 36vw; padding: 7px 10px; font-size: .75rem; transform: none; }
       .round-button { width: 44px; height: 44px; }
       .map-tools { right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); gap: 7px; }
@@ -249,7 +240,7 @@
       .pin-details { bottom: max(70px, calc(env(safe-area-inset-bottom) + 62px)); }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      .map-tabs-wrap, .map-tabs-wrap.is-open .map-tabs { animation: none; transition: none; }
     }
   </style>
 </head>
@@ -266,21 +257,12 @@
       </div>
     </div>
 
-    <header class="top-controls">
-      <div class="brand">
-        <h1>Horse Life Maps</h1>
-        <p>Community guide · Unofficial</p>
+    <div id="maps-menu" class="maps-menu">
+      <button id="maps-toggle" class="maps-toggle" type="button" aria-expanded="false" aria-controls="map-tabs-wrap">Maps</button>
+      <div id="map-tabs-wrap" class="map-tabs-wrap" inert>
+        <div id="map-tabs" class="map-tabs" role="group" aria-label="Choose a map"></div>
       </div>
-      <div class="maps-menu">
-        <button id="maps-toggle" class="maps-toggle" type="button" aria-expanded="false" aria-controls="map-tabs-wrap">
-          <span>Maps</span>
-          <span class="chevron" aria-hidden="true">›</span>
-        </button>
-        <div id="map-tabs-wrap" class="map-tabs-wrap" inert>
-          <div id="map-tabs" class="map-tabs" role="group" aria-label="Choose a map"></div>
-        </div>
-      </div>
-    </header>
+    </div>
 
     <div id="map-title" class="map-title" aria-live="polite">Map 1</div>
 
@@ -308,12 +290,54 @@
     const tabs = document.getElementById("map-tabs");
     const tabsWrap = document.getElementById("map-tabs-wrap");
     const toggle = document.getElementById("maps-toggle");
+    const menu = document.getElementById("maps-menu");
+    const menuState = { x: 16, y: 16, pointer: null, suppressClick: false, animation: 0 };
     const state = { maps: [], selectedMap: null, fitScale: 1, scale: 1, x: 0, y: 0, pointer: null };
 
     function setMenuOpen(open) {
       tabsWrap.classList.toggle("is-open", open);
       tabsWrap.inert = !open;
       toggle.setAttribute("aria-expanded", String(open));
+      positionMenu(menuState.x, menuState.y);
+    }
+
+    function menuBounds() {
+      const open = toggle.getAttribute("aria-expanded") === "true";
+      const margin = 10;
+      return {
+        maxX: Math.max(margin, window.innerWidth - (open ? 60 + 8 + 232 : 60) - margin),
+        maxY: Math.max(margin, window.innerHeight - 60 - margin)
+      };
+    }
+
+    function positionMenu(x, y) {
+      const bounds = menuBounds();
+      menuState.x = Math.min(bounds.maxX, Math.max(10, x));
+      menuState.y = Math.min(bounds.maxY, Math.max(10, y));
+      menu.style.transform = `translate3d(${menuState.x}px, ${menuState.y}px, 0)`;
+    }
+
+    function flickMenu(velocityX, velocityY) {
+      cancelAnimationFrame(menuState.animation);
+      let vx = velocityX;
+      let vy = velocityY;
+      let previousTime = 0;
+      const animate = time => {
+        if (!previousTime) previousTime = time;
+        const elapsed = Math.min(time - previousTime, 32);
+        previousTime = time;
+        const bounds = menuBounds();
+        let nextX = menuState.x + vx * elapsed;
+        let nextY = menuState.y + vy * elapsed;
+        if (nextX < 10 || nextX > bounds.maxX) vx *= -0.25;
+        if (nextY < 10 || nextY > bounds.maxY) vy *= -0.25;
+        positionMenu(nextX, nextY);
+        const friction = Math.pow(0.9, elapsed / 16.67);
+        vx *= friction;
+        vy *= friction;
+        if (Math.hypot(vx, vy) > 0.015) menuState.animation = requestAnimationFrame(animate);
+      };
+      if (Math.hypot(vx, vy) > 0.12) menuState.animation = requestAnimationFrame(animate);
     }
 
     function clampPosition() {
@@ -452,7 +476,58 @@
       zoom(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX, event.clientY);
     }, { passive: false });
 
-    toggle.addEventListener("click", () => setMenuOpen(!tabsWrap.classList.contains("is-open")));
+    toggle.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      cancelAnimationFrame(menuState.animation);
+      menuState.pointer = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        originX: menuState.x,
+        originY: menuState.y,
+        lastX: event.clientX,
+        lastY: event.clientY,
+        lastTime: performance.now(),
+        velocityX: 0,
+        velocityY: 0,
+        moved: false
+      };
+      toggle.setPointerCapture(event.pointerId);
+    });
+    toggle.addEventListener("pointermove", event => {
+      const pointer = menuState.pointer;
+      if (!pointer || pointer.id !== event.pointerId) return;
+      const dx = event.clientX - pointer.startX;
+      const dy = event.clientY - pointer.startY;
+      if (!pointer.moved && Math.hypot(dx, dy) < 7) return;
+      pointer.moved = true;
+      const now = performance.now();
+      const elapsed = now - pointer.lastTime;
+      if (elapsed > 0) {
+        pointer.velocityX = (event.clientX - pointer.lastX) / elapsed;
+        pointer.velocityY = (event.clientY - pointer.lastY) / elapsed;
+      }
+      pointer.lastX = event.clientX;
+      pointer.lastY = event.clientY;
+      pointer.lastTime = now;
+      positionMenu(pointer.originX + dx, pointer.originY + dy);
+    });
+    function endMenuDrag(event) {
+      const pointer = menuState.pointer;
+      if (!pointer || pointer.id !== event.pointerId) return;
+      menuState.pointer = null;
+      if (!pointer.moved) return;
+      menuState.suppressClick = true;
+      window.setTimeout(() => { menuState.suppressClick = false; }, 0);
+      flickMenu(pointer.velocityX, pointer.velocityY);
+    }
+    toggle.addEventListener("pointerup", endMenuDrag);
+    toggle.addEventListener("pointercancel", endMenuDrag);
+    toggle.addEventListener("click", () => {
+      if (menuState.suppressClick) return;
+      setMenuOpen(!tabsWrap.classList.contains("is-open"));
+    });
+    window.addEventListener("resize", () => positionMenu(menuState.x, menuState.y));
     document.getElementById("reset-view").addEventListener("click", resetView);
     document.getElementById("zoom-in").addEventListener("click", () => zoom(1.25));
     document.getElementById("zoom-out").addEventListener("click", () => zoom(1 / 1.25));
