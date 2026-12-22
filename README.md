@@ -14,15 +14,19 @@ Each map can have a `pins` list. Pin coordinates use percentages relative to the
 
 ```json
 {
+  "id": "daily-chest",
   "name": "Daily chest",
   "description": "A short note about this location.",
   "x": 42.5,
   "y": 61.2,
-  "icon": "C"
+  "icon": "C",
+  "tags": ["daily", "chest"]
 }
 ```
 
 Each map is displayed at its original aspect ratio on a transparent canvas three times the image's width and height, leaving room around the image to pan without enlarging or cropping it. Visitors can drag or swipe to pan, pinch with two fingers to zoom in or out, scroll or tap the round buttons to zoom, and reset the view to fit the image. A quick pan continues briefly with inertia after release. These behaviors apply to all three maps. Until an image is added, the page shows the expected file path.
+
+The **pins** panel lists the selected map's pins. Visitors can toggle each pin's visibility and add comma-separated tags; the search matches pin names, descriptions, and tags. These visibility and tag preferences are saved in that browser only. On desktop-sized layouts, the panel opens from the left and the map scales to one quarter; on narrow portrait screens, it opens from the bottom and the map scales to three quarters. The map data currently has no pins configured, so the panel will remain empty until pins are added to `data/maps.json`.
 
 ## Preview locally
 
