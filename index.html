@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <title>Horse Life Maps</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #f9fafb;
+      background: #111827;
+      --panel: #1f2937;
+      --line: #4b5563;
+      --muted: #d1d5db;
+    }
+
+    * { box-sizing: border-box; }
+    body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    button { font: inherit; color: inherit; }
+    button:focus-visible { outline: 3px solid #e5e7eb; outline-offset: 3px; }
+
+    .map-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background-color: #111827;
+      background-image: radial-gradient(#374151 1px, transparent 1px);
+      background-size: 24px 24px;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+    .map-viewport.dragging { cursor: grabbing; }
+    .map-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: none;
+      transform-origin: top left;
+      will-change: transform;
+    }
+    .map-image { display: block; width: 100%; height: 100%; pointer-events: none; }
+    .map-pins { position: absolute; inset: 0; }
+    .map-pin {
+      position: absolute;
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      padding: 0;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #4b5563;
+      box-shadow: 0 2px 12px #0009;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+    }
+    .map-pin:hover, .map-pin[aria-pressed="true"] { background: #1f2937; }
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 8px;
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+      pointer-events: none;
+    }
+    .empty-state strong { color: #f9fafb; font-size: 1.15rem; }
+    .empty-state code { color: #f9fafb; }
+
+    .top-controls {
+      position: fixed;
+      z-index: 2;
+      top: max(16px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: calc(100vw - 32px);
+    }
+    .brand {
+      min-width: 0;
+      padding: 10px 14px;
+      border: 1px solid #ffffff24;
+      border-radius: 18px;
+      background: #111827e8;
+      box-shadow: 0 4px 20px #0004;
+      backdrop-filter: blur(12px);
+    }
+    .brand h1 { margin: 0; font-size: .95rem; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: .75rem; }
+    .maps-menu {
+      display: grid;
+      gap: 7px;
+      padding: 8px;
+      border: 1px solid #ffffff24;
+      border-radius: 20px;
+      background: #111827e8;
+      box-shadow: 0 4px 20px #0004;
+      backdrop-filter: blur(12px);
+    }
+    .maps-toggle {
+      display: flex;
+      min-width: 110px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #4b5563;
+      cursor: pointer;
+    }
+    .chevron { transition: transform .25s ease; }
+    .maps-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+    .map-tabs-wrap { max-width: 0; max-height: 0; overflow: hidden; opacity: 0; visibility: hidden; transition: max-width .35s ease, max-height .35s ease, opacity .2s ease, visibility .35s; }
+    .map-tabs-wrap.is-open { max-width: 420px; max-height: 60px; opacity: 1; visibility: visible; }
+    .map-tabs {
+      display: grid;
+      width: min(390px, calc(100vw - 64px));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #374151;
+      transform-origin: left center;
+    }
+    .map-tabs-wrap.is-open .map-tabs { animation: reveal-bar .35s ease-out both; }
+    .map-choice {
+      min-width: 0;
+      min-height: 42px;
+      padding: 7px 4px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      font-size: .82rem;
+      cursor: pointer;
+    }
+    .map-choice:hover { background: #4b5563; }
+    .map-choice[aria-pressed="true"] { border-color: #9ca3af; background: #6b7280; }
+    @keyframes reveal-bar {
+      from { clip-path: inset(0 100% 0 0 round 999px); transform: translateX(-10px); }
+      to { clip-path: inset(0 0 0 0 round 999px); transform: translateX(0); }
+    }
+
+    .map-title {
+      position: fixed;
+      z-index: 1;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      max-width: 36vw;
+      overflow: hidden;
+      padding: 9px 14px;
+      border: 1px solid #ffffff24;
+      border-radius: 999px;
+      background: #111827d9;
+      box-shadow: 0 4px 20px #0004;
+      font-size: .85rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .map-tools {
+      position: fixed;
+      z-index: 2;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      display: grid;
+      gap: 9px;
+    }
+    .round-button {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      padding: 0;
+      border: 1px solid #ffffff40;
+      border-radius: 50%;
+      background: #4b5563eF;
+      box-shadow: 0 4px 16px #0005;
+      font-size: 1.2rem;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+    }
+    .round-button:hover { background: #6b7280; }
+    .interaction-hint {
+      position: fixed;
+      z-index: 1;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      left: 50%;
+      max-width: calc(100vw - 100px);
+      padding: 8px 13px;
+      border: 1px solid #ffffff24;
+      border-radius: 999px;
+      background: #111827d9;
+      color: var(--muted);
+      font-size: .76rem;
+      text-align: center;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .pin-details {
+      position: fixed;
+      z-index: 3;
+      bottom: max(82px, calc(env(safe-area-inset-bottom) + 72px));
+      left: 50%;
+      width: min(340px, calc(100vw - 32px));
+      padding: 14px 16px;
+      border: 1px solid #ffffff30;
+      border-radius: 16px;
+      background: #111827f2;
+      box-shadow: 0 8px 28px #0006;
+      transform: translateX(-50%);
+    }
+    .pin-details[hidden] { display: none; }
+    .pin-details h2 { margin: 0 0 5px; font-size: 1rem; }
+    .pin-details p { margin: 0; color: var(--muted); font-size: .85rem; }
+    .pin-close {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 50%;
+      background: #374151;
+      cursor: pointer;
+    }
+
+    @media (max-width: 680px) {
+      .top-controls { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); gap: 6px; max-width: calc(100vw - 20px); }
+      .brand { display: none; }
+      .maps-menu { gap: 6px; padding: 6px; }
+      .maps-toggle { min-width: 100px; padding: 8px 12px; }
+      .map-tabs-wrap.is-open { max-width: calc(100vw - 32px); }
+      .map-tabs { width: min(360px, calc(100vw - 44px)); }
+      .map-choice { min-height: 40px; font-size: .78rem; }
+      .map-title { top: max(13px, env(safe-area-inset-top)); left: auto; right: max(10px, env(safe-area-inset-right)); max-width: 36vw; padding: 7px 10px; font-size: .75rem; transform: none; }
+      .round-button { width: 44px; height: 44px; }
+      .map-tools { right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); gap: 7px; }
+      .interaction-hint { bottom: max(14px, env(safe-area-inset-bottom)); left: 10px; max-width: calc(100vw - 80px); font-size: .7rem; transform: none; }
+      .pin-details { bottom: max(70px, calc(env(safe-area-inset-bottom) + 62px)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div id="map-viewport" class="map-viewport" role="application" aria-label="Interactive Horse Life map">
+      <div id="empty-state" class="empty-state" role="status">
+        <strong>Map image coming soon</strong>
+        <span>Add the selected map image to its path in <code>data/maps.json</code>.</span>
+      </div>
+      <div id="map-canvas" class="map-canvas">
+        <img id="map-image" class="map-image" alt="">
+        <div id="map-pins" class="map-pins"></div>
+      </div>
+    </div>
+
+    <header class="top-controls">
+      <div class="brand">
+        <h1>Horse Life Maps</h1>
+        <p>Community guide · Unofficial</p>
+      </div>
+      <div class="maps-menu">
+        <button id="maps-toggle" class="maps-toggle" type="button" aria-expanded="false" aria-controls="map-tabs-wrap">
+          <span>Maps</span>
+          <span class="chevron" aria-hidden="true">›</span>
+        </button>
+        <div id="map-tabs-wrap" class="map-tabs-wrap" inert>
+          <div id="map-tabs" class="map-tabs" role="group" aria-label="Choose a map"></div>
+        </div>
+      </div>
+    </header>
+
+    <div id="map-title" class="map-title" aria-live="polite">Map 1</div>
+
+    <div class="map-tools" aria-label="Map controls">
+      <button id="reset-view" class="round-button" type="button" aria-label="Reset map view" title="Reset view">⌂</button>
+      <button id="zoom-in" class="round-button" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+      <button id="zoom-out" class="round-button" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+    </div>
+    <div class="interaction-hint">Drag or swipe to move · Scroll or use + / − to zoom</div>
+
+    <section id="pin-details" class="pin-details" aria-live="polite" hidden>
+      <button id="pin-close" class="pin-close" type="button" aria-label="Close pin details">×</button>
+      <h2 id="pin-name"></h2>
+      <p id="pin-description"></p>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const viewport = document.getElementById("map-viewport");
+    const canvas = document.getElementById("map-canvas");
+    const image = document.getElementById("map-image");
+    const emptyState = document.getElementById("empty-state");
+    const tabs = document.getElementById("map-tabs");
+    const tabsWrap = document.getElementById("map-tabs-wrap");
+    const toggle = document.getElementById("maps-toggle");
+    const state = { maps: [], selectedMap: null, fitScale: 1, scale: 1, x: 0, y: 0, pointer: null };
+
+    function setMenuOpen(open) {
+      tabsWrap.classList.toggle("is-open", open);
+      tabsWrap.inert = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    }
+
+    function clampPosition() {
+      const width = canvas.offsetWidth * state.scale;
+      const height = canvas.offsetHeight * state.scale;
+      state.x = width <= viewport.clientWidth
+        ? (viewport.clientWidth - width) / 2
+        : Math.min(0, Math.max(viewport.clientWidth - width, state.x));
+      state.y = height <= viewport.clientHeight
+        ? (viewport.clientHeight - height) / 2
+        : Math.min(0, Math.max(viewport.clientHeight - height, state.y));
+    }
+
+    function updateCanvas() {
+      clampPosition();
+      canvas.style.transform = `translate(${state.x}px, ${state.y}px) scale(${state.scale})`;
+    }
+
+    function resetView() {
+      if (!image.naturalWidth || !image.naturalHeight) return;
+      state.fitScale = Math.min(viewport.clientWidth / image.naturalWidth, viewport.clientHeight / image.naturalHeight);
+      state.scale = state.fitScale;
+      state.x = (viewport.clientWidth - image.naturalWidth * state.scale) / 2;
+      state.y = (viewport.clientHeight - image.naturalHeight * state.scale) / 2;
+      updateCanvas();
+    }
+
+    function zoom(factor, centerX = viewport.clientWidth / 2, centerY = viewport.clientHeight / 2) {
+      if (!image.naturalWidth || !image.naturalHeight) return;
+      const next = Math.max(state.fitScale, Math.min(state.fitScale * 8, state.scale * factor));
+      const ratio = next / state.scale;
+      state.x = centerX - (centerX - state.x) * ratio;
+      state.y = centerY - (centerY - state.y) * ratio;
+      state.scale = next;
+      updateCanvas();
+    }
+
+    function showPin(pin) {
+      document.getElementById("pin-name").textContent = pin.name;
+      document.getElementById("pin-description").textContent = pin.description || "No description provided yet.";
+      document.getElementById("pin-details").hidden = false;
+    }
+
+    function renderPins(map) {
+      const layer = document.getElementById("map-pins");
+      layer.replaceChildren();
+      for (const pin of map.pins || []) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "map-pin";
+        button.style.left = `${pin.x}%`;
+        button.style.top = `${pin.y}%`;
+        button.textContent = pin.icon || "•";
+        button.setAttribute("aria-label", pin.name);
+        button.addEventListener("click", event => {
+          event.stopPropagation();
+          showPin(pin);
+        });
+        layer.append(button);
+      }
+    }
+
+    function selectMap(map) {
+      state.selectedMap = map;
+      document.getElementById("map-title").textContent = map.name;
+      document.getElementById("pin-details").hidden = true;
+      for (const button of tabs.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed", String(button.dataset.mapId === map.id));
+      }
+      emptyState.hidden = true;
+      canvas.style.display = "none";
+      image.alt = `${map.name} map`;
+      image.src = map.image;
+      renderPins(map);
+      setMenuOpen(false);
+    }
+
+    function renderMaps(maps) {
+      tabs.replaceChildren();
+      for (const map of maps) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "map-choice";
+        button.textContent = map.name;
+        button.dataset.mapId = map.id;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => selectMap(map));
+        tabs.append(button);
+      }
+      selectMap(maps[0]);
+    }
+
+    image.addEventListener("load", () => {
+      canvas.style.width = `${image.naturalWidth}px`;
+      canvas.style.height = `${image.naturalHeight}px`;
+      image.style.width = `${image.naturalWidth}px`;
+      image.style.height = `${image.naturalHeight}px`;
+      canvas.style.display = "block";
+      emptyState.hidden = true;
+      resetView();
+    });
+
+    image.addEventListener("error", () => {
+      canvas.style.display = "none";
+      emptyState.hidden = false;
+      const path = document.createElement("code");
+      path.textContent = state.selectedMap.image;
+      emptyState.replaceChildren(
+        Object.assign(document.createElement("strong"), { textContent: `${state.selectedMap.name} image not added yet` }),
+        document.createTextNode("Add the image here: "),
+        path
+      );
+    });
+
+    viewport.addEventListener("pointerdown", event => {
+      if (event.target.closest(".map-pin") || !image.naturalWidth) return;
+      state.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, originX: state.x, originY: state.y };
+      viewport.setPointerCapture(event.pointerId);
+      viewport.classList.add("dragging");
+    });
+    viewport.addEventListener("pointermove", event => {
+      if (!state.pointer || state.pointer.id !== event.pointerId) return;
+      state.x = state.pointer.originX + event.clientX - state.pointer.x;
+      state.y = state.pointer.originY + event.clientY - state.pointer.y;
+      updateCanvas();
+    });
+    function stopPan() {
+      state.pointer = null;
+      viewport.classList.remove("dragging");
+    }
+    viewport.addEventListener("pointerup", stopPan);
+    viewport.addEventListener("pointercancel", stopPan);
+    viewport.addEventListener("wheel", event => {
+      if (!image.naturalWidth) return;
+      event.preventDefault();
+      zoom(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX, event.clientY);
+    }, { passive: false });
+
+    toggle.addEventListener("click", () => setMenuOpen(!tabsWrap.classList.contains("is-open")));
+    document.getElementById("reset-view").addEventListener("click", resetView);
+    document.getElementById("zoom-in").addEventListener("click", () => zoom(1.25));
+    document.getElementById("zoom-out").addEventListener("click", () => zoom(1 / 1.25));
+    document.getElementById("pin-close").addEventListener("click", () => {
+      document.getElementById("pin-details").hidden = true;
+    });
+    window.addEventListener("resize", resetView);
+
+    fetch("data/maps.json")
+      .then(response => {
+        if (!response.ok) throw new Error(`Could not load map data (${response.status}).`);
+        return response.json();
+      })
+      .then(data => {
+        if (!Array.isArray(data.maps) || data.maps.length === 0) throw new Error("No maps are configured in data/maps.json.");
+        state.maps = data.maps;
+        renderMaps(state.maps);
+      })
+      .catch(error => {
+        emptyState.replaceChildren(
+          Object.assign(document.createElement("strong"), { textContent: "Could not load maps" }),
+          document.createTextNode(error.message)
+        );
+        console.error(error);
+      });
+  </script>
+</body>
+</html>
