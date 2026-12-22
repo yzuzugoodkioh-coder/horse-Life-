@@ -96,6 +96,10 @@
     }
     .brand h1 { margin: 0; font-size: .95rem; }
     .brand p { margin: 2px 0 0; color: var(--muted); font-size: .75rem; }
+    .section-menu-list {
+      display: grid;
+      gap: 10px;
+    }
     .maps-menu {
       display: grid;
       gap: 7px;
@@ -240,6 +244,7 @@
     @media (max-width: 680px) {
       .top-controls { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); gap: 6px; max-width: calc(100vw - 20px); }
       .brand { display: none; }
+      .section-menu-list { gap: 6px; }
       .maps-menu { gap: 6px; padding: 6px; }
       .maps-toggle { min-width: 100px; padding: 8px 12px; }
       .map-tabs-wrap.is-open { max-width: calc(100vw - 32px); }
@@ -271,18 +276,20 @@
         <h1>Horse Life Maps</h1>
         <p>Community guide · Unofficial</p>
       </div>
-      <div class="maps-menu">
-        <button id="maps-toggle" class="maps-toggle" type="button" aria-expanded="false" aria-controls="map-tabs-wrap">
-          <span>Maps</span>
-          <span class="chevron" aria-hidden="true">›</span>
-        </button>
-        <div id="map-tabs-wrap" class="map-tabs-wrap" inert>
-          <div id="map-tabs" class="map-tabs" role="group" aria-label="Choose a map"></div>
+      <div class="section-menu-list">
+        <div class="maps-menu">
+          <button id="maps-toggle" class="maps-toggle" type="button" aria-expanded="false" aria-controls="map-tabs-wrap">
+            <span>Maps</span>
+            <span class="chevron" aria-hidden="true">›</span>
+          </button>
+          <div id="map-tabs-wrap" class="map-tabs-wrap" inert>
+            <div id="map-tabs" class="map-tabs" role="group" aria-label="Choose a map"></div>
+          </div>
         </div>
-      </div>
-      <div class="maps-menu">
-        <div class="maps-toggle pins-label">
-          <span>pins</span>
+        <div class="maps-menu">
+          <div class="maps-toggle pins-label">
+            <span>pins</span>
+          </div>
         </div>
       </div>
     </header>
