@@ -588,6 +588,49 @@
     }
     viewport.addEventListener("touchend", finishTouches, { passive: true });
     viewport.addEventListener("touchcancel", finishTouches, { passive: true });
+
+    function preventPageZoom(event) {
+      event.preventDefault();
+    }
+    for (const eventName of ["gesturestart", "gesturechange", "gestureend"]) {
+      document.addEventListener(eventName, preventPageZoom, { passive: false });
+    }
+    document.addEventListener("touchmove", event => {
+      if (event.touches.length > 1) event.preventDefault();
+    }, { capture: true, passive: false });
+
+    let lastMapTap = 0;
+    let multiTouchGesture = false;
+    document.addEventListener("touchstart", event => {
+      if (event.touches.length > 1) {
+        multiTouchGesture = true;
+        lastMapTap = 0;
+      }
+    }, { capture: true, passive: true });
+    document.addEventListener("touchend", event => {
+      if (event.touches.length > 0) {
+        lastMapTap = 0;
+        return;
+      }
+      if (multiTouchGesture) {
+        multiTouchGesture = false;
+        lastMapTap = 0;
+        return;
+      }
+      const target = event.target;
+      if (target instanceof Element && target.closest("button, a, input, select, textarea, [role='button']")) {
+        lastMapTap = 0;
+        return;
+      }
+      const now = performance.now();
+      if (now - lastMapTap < 350) event.preventDefault();
+      lastMapTap = now;
+    }, { capture: true, passive: false });
+    document.addEventListener("touchcancel", () => {
+      multiTouchGesture = false;
+      lastMapTap = 0;
+    }, { capture: true, passive: true });
+
     viewport.addEventListener("wheel", event => {
       if (!image.naturalWidth) return;
       event.preventDefault();
