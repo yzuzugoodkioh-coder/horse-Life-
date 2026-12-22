@@ -308,7 +308,7 @@
     const tabs = document.getElementById("map-tabs");
     const tabsWrap = document.getElementById("map-tabs-wrap");
     const toggle = document.getElementById("maps-toggle");
-    const state = { maps: [], selectedMap: null, fitScale: 1, scale: 1, x: 0, y: 0, pointer: null };
+    const state = { maps: [], selectedMap: null, fitScale: 1, scale: 1, x: 0, y: 0, pointers: new Map(), gesture: null };
 
     function setMenuOpen(open) {
       tabsWrap.classList.toggle("is-open", open);
@@ -428,24 +428,67 @@
       );
     });
 
+    function startGesture() {
+      const activePointers = [...state.pointers.entries()].slice(0, 2);
+      if (activePointers.length === 2) {
+        const [first, second] = activePointers.map(([, point]) => point);
+        state.gesture = {
+          type: "pinch",
+          distance: Math.hypot(second.x - first.x, second.y - first.y),
+          centerX: (first.x + second.x) / 2,
+          centerY: (first.y + second.y) / 2,
+          scale: state.scale,
+          x: state.x,
+          y: state.y
+        };
+      } else if (activePointers.length === 1) {
+        const [id, point] = activePointers[0];
+        state.gesture = { type: "pan", id, x: point.x, y: point.y, originX: state.x, originY: state.y };
+      } else {
+        state.gesture = null;
+      }
+      viewport.classList.toggle("dragging", activePointers.length > 0);
+    }
+
     viewport.addEventListener("pointerdown", event => {
       if (event.target.closest(".map-pin") || !image.naturalWidth) return;
-      state.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, originX: state.x, originY: state.y };
+      state.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       viewport.setPointerCapture(event.pointerId);
-      viewport.classList.add("dragging");
+      startGesture();
     });
     viewport.addEventListener("pointermove", event => {
-      if (!state.pointer || state.pointer.id !== event.pointerId) return;
-      state.x = state.pointer.originX + event.clientX - state.pointer.x;
-      state.y = state.pointer.originY + event.clientY - state.pointer.y;
+      if (!state.pointers.has(event.pointerId)) return;
+      state.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (!state.gesture) return;
+      if (state.gesture.type === "pan") {
+        if (state.gesture.id !== event.pointerId) return;
+        state.x = state.gesture.originX + event.clientX - state.gesture.x;
+        state.y = state.gesture.originY + event.clientY - state.gesture.y;
+        updateCanvas();
+        return;
+      }
+
+      const activePointers = [...state.pointers.values()].slice(0, 2);
+      if (activePointers.length < 2 || state.gesture.distance === 0) return;
+      const [first, second] = activePointers;
+      const distance = Math.hypot(second.x - first.x, second.y - first.y);
+      const centerX = (first.x + second.x) / 2;
+      const centerY = (first.y + second.y) / 2;
+      const nextScale = Math.max(state.fitScale, Math.min(state.fitScale * 8, state.gesture.scale * distance / state.gesture.distance));
+      const imageX = (state.gesture.centerX - state.gesture.x) / state.gesture.scale;
+      const imageY = (state.gesture.centerY - state.gesture.y) / state.gesture.scale;
+      state.scale = nextScale;
+      state.x = centerX - imageX * nextScale;
+      state.y = centerY - imageY * nextScale;
       updateCanvas();
     });
-    function stopPan() {
-      state.pointer = null;
-      viewport.classList.remove("dragging");
+    function stopGesture(event) {
+      if (!state.pointers.has(event.pointerId)) return;
+      state.pointers.delete(event.pointerId);
+      startGesture();
     }
-    viewport.addEventListener("pointerup", stopPan);
-    viewport.addEventListener("pointercancel", stopPan);
+    viewport.addEventListener("pointerup", stopGesture);
+    viewport.addEventListener("pointercancel", stopGesture);
     viewport.addEventListener("wheel", event => {
       if (!image.naturalWidth) return;
       event.preventDefault();
