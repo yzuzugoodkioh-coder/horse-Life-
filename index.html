@@ -123,7 +123,6 @@
       background: #4b5563;
       cursor: pointer;
     }
-    .pins-label { cursor: default; }
     .chevron { transition: transform .25s ease; }
     .maps-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
     .map-tabs-wrap { max-width: 0; max-height: 0; overflow: hidden; opacity: 0; visibility: hidden; transition: max-width .35s ease, max-height .35s ease, opacity .2s ease, visibility .35s; }
@@ -241,6 +240,107 @@
       background: #374151;
       cursor: pointer;
     }
+    .pin-panel {
+      position: fixed;
+      z-index: 4;
+      top: max(16px, env(safe-area-inset-top));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(16px, env(safe-area-inset-left));
+      display: flex;
+      width: min(360px, calc(100vw - 32px));
+      flex-direction: column;
+      gap: 12px;
+      padding: 18px;
+      overflow: hidden;
+      border: 1px solid #ffffff24;
+      border-radius: 22px;
+      background: #111827f5;
+      box-shadow: 0 12px 40px #0008;
+      opacity: 0;
+      transform: translate(-110%, -16px);
+      visibility: hidden;
+      transition: transform .4s cubic-bezier(.2, .8, .2, 1), opacity .25s ease, visibility .4s;
+    }
+    .pin-panel.is-open {
+      opacity: 1;
+      transform: translate(0, 0);
+      visibility: visible;
+    }
+    .pin-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .pin-panel-header h2 { margin: 0; font-size: 1.15rem; }
+    .pin-panel-close {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: #374151;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    .pin-search, .pin-tag-input {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #1f2937;
+      color: inherit;
+      font: inherit;
+    }
+    .pin-panel-hint, .pin-storage-status {
+      margin: 0;
+      color: var(--muted);
+      font-size: .78rem;
+    }
+    .pin-storage-status:empty { display: none; }
+    .pin-list {
+      display: grid;
+      align-content: start;
+      gap: 9px;
+      min-height: 0;
+      flex: 1;
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding-right: 3px;
+    }
+    .pin-list-empty {
+      margin: 0;
+      padding: 14px;
+      border: 1px solid #ffffff20;
+      border-radius: 14px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .pin-list-item[hidden], .pin-list-empty[hidden] { display: none; }
+    .pin-list-item {
+      display: grid;
+      gap: 8px;
+      padding: 11px;
+      border: 1px solid #ffffff20;
+      border-radius: 14px;
+      background: #1f2937;
+    }
+    .pin-list-choice {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 32px;
+      cursor: pointer;
+    }
+    .pin-list-choice input { width: 20px; height: 20px; accent-color: #9ca3af; }
+    .pin-tag-input { min-height: 38px; font-size: .82rem; }
+
+    .pin-panel-toggle[aria-expanded="true"] { border-color: #d1d5db; background: #374151; }
+    .pin-panel-open .map-tools,
+    .pin-panel-open .interaction-hint { display: none; }
 
     @media (max-width: 680px) {
       .top-controls { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); gap: 6px; max-width: calc(100vw - 20px); }
@@ -257,6 +357,23 @@
       .map-tools { right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); gap: 7px; }
       .interaction-hint { bottom: max(14px, env(safe-area-inset-bottom)); left: 10px; max-width: calc(100vw - 80px); font-size: .7rem; transform: none; }
       .pin-details { bottom: max(70px, calc(env(safe-area-inset-bottom) + 62px)); }
+    }
+    @media (max-width: 680px) and (orientation: portrait) {
+      .pin-panel {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 50dvh;
+        padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+        border-right: 0;
+        border-bottom: 0;
+        border-left: 0;
+        border-radius: 22px 22px 0 0;
+        transform: translateY(105%);
+      }
+      .pin-panel.is-open { transform: translateY(0); }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -280,9 +397,10 @@
           <p>Community guide · Unofficial</p>
         </div>
         <div class="maps-menu pins-menu">
-          <div class="maps-toggle pins-label">
+          <button id="pins-toggle" class="maps-toggle pin-panel-toggle" type="button" aria-expanded="false" aria-controls="pin-panel">
             <span>pins</span>
-          </div>
+            <span class="chevron" aria-hidden="true">›</span>
+          </button>
         </div>
       </div>
       <div class="maps-menu">
@@ -295,6 +413,17 @@
         </div>
       </div>
     </header>
+
+    <section id="pin-panel" class="pin-panel" aria-labelledby="pin-panel-title" aria-hidden="true" inert>
+      <div class="pin-panel-header">
+        <h2 id="pin-panel-title">Pins</h2>
+        <button id="pin-panel-close" class="pin-panel-close" type="button" aria-label="Close Pins">×</button>
+      </div>
+      <input id="pin-search" class="pin-search" type="search" placeholder="Search pins and tags" aria-label="Search pins and tags">
+      <p class="pin-panel-hint">Select a pin to show or hide it on the map. Add comma-separated tags to search by type.</p>
+      <p id="pin-storage-status" class="pin-storage-status" role="status" aria-live="polite"></p>
+      <div id="pin-list" class="pin-list" role="group" aria-label="Map pins"></div>
+    </section>
 
     <div id="map-title" class="map-title" aria-live="polite">Map 1</div>
 
@@ -322,6 +451,11 @@
     const tabs = document.getElementById("map-tabs");
     const tabsWrap = document.getElementById("map-tabs-wrap");
     const toggle = document.getElementById("maps-toggle");
+    const pinsToggle = document.getElementById("pins-toggle");
+    const pinPanel = document.getElementById("pin-panel");
+    const pinList = document.getElementById("pin-list");
+    const pinSearch = document.getElementById("pin-search");
+    const pinStorageStatus = document.getElementById("pin-storage-status");
     const state = {
       maps: [],
       selectedMap: null,
@@ -329,12 +463,27 @@
       scale: 1,
       x: 0,
       y: 0,
+      pinPanelOpen: false,
+      pinPreferences: {},
       pointers: new Map(),
       gesture: null,
       motionFrame: 0
     };
     const MIN_SCALE_RATIO = 1 / 3;
     const MAX_SCALE_RATIO = 8;
+
+    try {
+      const savedPreferences = localStorage.getItem("horse-life-pin-preferences");
+      if (savedPreferences) {
+        const parsedPreferences = JSON.parse(savedPreferences);
+        if (parsedPreferences && typeof parsedPreferences === "object" && !Array.isArray(parsedPreferences)) {
+          state.pinPreferences = parsedPreferences;
+        }
+      }
+    } catch (error) {
+      console.error("Could not load pin preferences.", error);
+      pinStorageStatus.textContent = "Could not load saved pin settings in this browser.";
+    }
 
     function showImageUnavailable() {
       emptyState.textContent = "(The image is currently not displayed.)";
@@ -347,15 +496,33 @@
       toggle.setAttribute("aria-expanded", String(open));
     }
 
+    function getMapBounds() {
+      if (!state.pinPanelOpen) {
+        return { left: 0, top: 0, right: viewport.clientWidth, bottom: viewport.clientHeight };
+      }
+      if (window.matchMedia("(max-width: 680px) and (orientation: portrait)").matches) {
+        return { left: 0, top: 0, right: viewport.clientWidth, bottom: viewport.clientHeight - pinPanel.clientHeight };
+      }
+      const panelLeft = Number.parseFloat(getComputedStyle(pinPanel).left) || 0;
+      return { left: panelLeft + pinPanel.offsetWidth, top: 0, right: viewport.clientWidth, bottom: viewport.clientHeight };
+    }
+
+    function panelScaleRatio() {
+      return window.matchMedia("(max-width: 680px) and (orientation: portrait)").matches ? .75 : .25;
+    }
+
     function clampPosition() {
       const width = canvas.offsetWidth * state.scale;
       const height = canvas.offsetHeight * state.scale;
-      state.x = width <= viewport.clientWidth
-        ? (viewport.clientWidth - width) / 2
-        : Math.min(0, Math.max(viewport.clientWidth - width, state.x));
-      state.y = height <= viewport.clientHeight
-        ? (viewport.clientHeight - height) / 2
-        : Math.min(0, Math.max(viewport.clientHeight - height, state.y));
+      const bounds = getMapBounds();
+      const boundsWidth = bounds.right - bounds.left;
+      const boundsHeight = bounds.bottom - bounds.top;
+      state.x = width <= boundsWidth
+        ? bounds.left + (boundsWidth - width) / 2
+        : Math.min(bounds.left, Math.max(bounds.right - width, state.x));
+      state.y = height <= boundsHeight
+        ? bounds.top + (boundsHeight - height) / 2
+        : Math.min(bounds.top, Math.max(bounds.bottom - height, state.y));
     }
 
     function updateCanvas() {
@@ -366,15 +533,35 @@
     function resetView() {
       if (!image.naturalWidth || !image.naturalHeight) return;
       state.fitScale = Math.min(viewport.clientWidth / image.naturalWidth, viewport.clientHeight / image.naturalHeight);
-      state.scale = state.fitScale;
-      state.x = viewport.clientWidth / 2 - canvas.offsetWidth * state.scale / 2;
-      state.y = viewport.clientHeight / 2 - canvas.offsetHeight * state.scale / 2;
+      state.scale = state.fitScale * (state.pinPanelOpen ? panelScaleRatio() : 1);
+      const bounds = getMapBounds();
+      state.x = (bounds.left + bounds.right) / 2 - canvas.offsetWidth * state.scale / 2;
+      state.y = (bounds.top + bounds.bottom) / 2 - canvas.offsetHeight * state.scale / 2;
       updateCanvas();
+    }
+
+    function minimumScale() {
+      const ratio = state.pinPanelOpen ? Math.min(MIN_SCALE_RATIO, panelScaleRatio()) : MIN_SCALE_RATIO;
+      return state.fitScale * ratio;
+    }
+
+    function setPinPanelOpen(open) {
+      state.pinPanelOpen = open;
+      pinPanel.classList.toggle("is-open", open);
+      pinPanel.inert = !open;
+      pinPanel.setAttribute("aria-hidden", String(!open));
+      pinsToggle.setAttribute("aria-expanded", String(open));
+      document.documentElement.classList.toggle("pin-panel-open", open);
+      if (image.naturalWidth) {
+        canvas.classList.add("is-resizing");
+        resetView();
+        window.setTimeout(() => canvas.classList.remove("is-resizing"), 500);
+      }
     }
 
     function zoom(factor, centerX = viewport.clientWidth / 2, centerY = viewport.clientHeight / 2) {
       if (!image.naturalWidth || !image.naturalHeight) return;
-      const next = Math.max(state.fitScale * MIN_SCALE_RATIO, Math.min(state.fitScale * MAX_SCALE_RATIO, state.scale * factor));
+      const next = Math.max(minimumScale(), Math.min(state.fitScale * MAX_SCALE_RATIO, state.scale * factor));
       const ratio = next / state.scale;
       state.x = centerX - (centerX - state.x) * ratio;
       state.y = centerY - (centerY - state.y) * ratio;
@@ -388,10 +575,104 @@
       document.getElementById("pin-details").hidden = false;
     }
 
+    function pinPreferenceKey(pin, map = state.selectedMap) {
+      return `${map.id}:${pin.id || pin.name}`;
+    }
+
+    function getPinPreference(pin) {
+      const preference = state.pinPreferences[pinPreferenceKey(pin)] || {};
+      const tags = preference.tags ?? pin.tags ?? "";
+      return {
+        visible: preference.visible ?? (pin.visible !== false),
+        tags: Array.isArray(tags) ? tags.join(", ") : String(tags)
+      };
+    }
+
+    function savePinPreferences() {
+      try {
+        localStorage.setItem("horse-life-pin-preferences", JSON.stringify(state.pinPreferences));
+        pinStorageStatus.textContent = "";
+      } catch (error) {
+        console.error("Could not save pin preferences.", error);
+        pinStorageStatus.textContent = "Could not save pin settings in this browser.";
+      }
+    }
+
+    function applyPinSearch() {
+      const query = pinSearch.value.trim().toLocaleLowerCase();
+      for (const row of pinList.querySelectorAll(".pin-list-item")) {
+        row.hidden = query !== "" && !row.dataset.searchText.includes(query);
+      }
+      const hasVisibleRows = [...pinList.querySelectorAll(".pin-list-item")].some(row => !row.hidden);
+      const empty = pinList.querySelector(".pin-list-empty");
+      if (empty && state.selectedMap?.pins?.length) {
+        empty.textContent = hasVisibleRows ? "" : "No pins match your search.";
+        empty.hidden = hasVisibleRows;
+      }
+    }
+
+    function renderPinList(map) {
+      pinList.replaceChildren();
+      const pins = map.pins || [];
+      if (pins.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "pin-list-empty";
+        empty.textContent = "No pins are configured for this map yet.";
+        pinList.append(empty);
+        return;
+      }
+
+      for (const pin of pins) {
+        const preference = getPinPreference(pin);
+        const row = document.createElement("div");
+        row.className = "pin-list-item";
+        row.dataset.searchText = `${pin.name} ${pin.description || ""} ${preference.tags}`.toLocaleLowerCase();
+
+        const choice = document.createElement("label");
+        choice.className = "pin-list-choice";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = preference.visible;
+        checkbox.setAttribute("aria-label", `Show ${pin.name} on map`);
+        checkbox.addEventListener("change", () => {
+          const key = pinPreferenceKey(pin);
+          state.pinPreferences[key] = { ...getPinPreference(pin), visible: checkbox.checked };
+          savePinPreferences();
+          renderPins(state.selectedMap);
+        });
+        const name = document.createElement("span");
+        name.textContent = pin.name;
+        choice.append(checkbox, name);
+
+        const tagInput = document.createElement("input");
+        tagInput.className = "pin-tag-input";
+        tagInput.type = "text";
+        tagInput.placeholder = "Tags, separated by commas";
+        tagInput.value = preference.tags;
+        tagInput.setAttribute("aria-label", `Tags for ${pin.name}`);
+        tagInput.addEventListener("input", () => {
+          const key = pinPreferenceKey(pin);
+          state.pinPreferences[key] = { ...getPinPreference(pin), tags: tagInput.value };
+          row.dataset.searchText = `${pin.name} ${pin.description || ""} ${tagInput.value}`.toLocaleLowerCase();
+          savePinPreferences();
+          applyPinSearch();
+        });
+
+        row.append(choice, tagInput);
+        pinList.append(row);
+      }
+      const noMatches = document.createElement("p");
+      noMatches.className = "pin-list-empty";
+      noMatches.hidden = true;
+      pinList.append(noMatches);
+      applyPinSearch();
+    }
+
     function renderPins(map) {
       const layer = document.getElementById("map-pins");
       layer.replaceChildren();
       for (const pin of map.pins || []) {
+        if (!getPinPreference(pin).visible) continue;
         const button = document.createElement("button");
         button.type = "button";
         button.className = "map-pin";
@@ -411,6 +692,7 @@
       state.selectedMap = map;
       document.getElementById("map-title").textContent = map.name;
       document.getElementById("pin-details").hidden = true;
+      renderPinList(map);
       for (const button of tabs.querySelectorAll("button")) {
         button.setAttribute("aria-pressed", String(button.dataset.mapId === map.id));
       }
@@ -465,6 +747,7 @@
     }
 
     function startGesture() {
+      canvas.classList.remove("is-resizing");
       cancelInertia();
       const activePointers = [...state.pointers.entries()].slice(0, 2);
       if (activePointers.length === 2) {
@@ -523,7 +806,7 @@
       const distance = Math.hypot(second.x - first.x, second.y - first.y);
       const centerX = (first.x + second.x) / 2;
       const centerY = (first.y + second.y) / 2;
-      const nextScale = Math.max(state.fitScale * MIN_SCALE_RATIO, Math.min(state.fitScale * MAX_SCALE_RATIO, state.gesture.scale * distance / state.gesture.distance));
+      const nextScale = Math.max(minimumScale(), Math.min(state.fitScale * MAX_SCALE_RATIO, state.gesture.scale * distance / state.gesture.distance));
       const canvasX = (state.gesture.centerX - state.gesture.x) / state.gesture.scale;
       const canvasY = (state.gesture.centerY - state.gesture.y) / state.gesture.scale;
       state.scale = nextScale;
@@ -653,6 +936,12 @@
     }, { passive: false });
 
     toggle.addEventListener("click", () => setMenuOpen(!tabsWrap.classList.contains("is-open")));
+    pinsToggle.addEventListener("click", () => setPinPanelOpen(!state.pinPanelOpen));
+    document.getElementById("pin-panel-close").addEventListener("click", () => {
+      setPinPanelOpen(false);
+      pinsToggle.focus();
+    });
+    pinSearch.addEventListener("input", applyPinSearch);
     document.getElementById("reset-view").addEventListener("click", resetView);
     document.getElementById("zoom-in").addEventListener("click", () => zoom(1.25));
     document.getElementById("zoom-out").addEventListener("click", () => zoom(1 / 1.25));
