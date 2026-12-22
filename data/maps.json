@@ -1,0 +1,22 @@
+{
+  "maps": [
+    {
+      "id": "map1",
+      "name": "Map 1",
+      "image": "assets/maps/map1.png",
+      "pins": []
+    },
+    {
+      "id": "map2",
+      "name": "Map 2",
+      "image": "assets/maps/map2.png",
+      "pins": []
+    },
+    {
+      "id": "map3",
+      "name": "Map 3",
+      "image": "assets/maps/map3.png",
+      "pins": []
+    }
+  ]
+}
