@@ -118,6 +118,7 @@
       background: #4b5563;
       cursor: pointer;
     }
+    .pins-label { cursor: default; }
     .chevron { transition: transform .25s ease; }
     .maps-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
     .map-tabs-wrap { max-width: 0; max-height: 0; overflow: hidden; opacity: 0; visibility: hidden; transition: max-width .35s ease, max-height .35s ease, opacity .2s ease, visibility .35s; }
@@ -277,6 +278,11 @@
         </button>
         <div id="map-tabs-wrap" class="map-tabs-wrap" inert>
           <div id="map-tabs" class="map-tabs" role="group" aria-label="Choose a map"></div>
+        </div>
+      </div>
+      <div class="maps-menu">
+        <div class="maps-toggle pins-label">
+          <span>pins</span>
         </div>
       </div>
     </header>
